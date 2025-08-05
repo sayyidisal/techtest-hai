@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
+      - LLM_BASE_URL=${LLM_BASE_URL:-http://localhost:11434}
+      - LLM_MODEL=${LLM_MODEL:-llama2}
+      - DEBUG=True
+    volumes:
+      - ./backend:/app
+    depends_on:
+      - llm-service
+    networks:
+      - llm-maps-network
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000
+      - REACT_APP_GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - llm-maps-network
+
+  llm-service:
+    image: ghcr.io/open-webui/open-webui:main
+    ports:
+      - "11434:11434"
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+    volumes:
+      - ollama_data:/app/backend/data
+    networks:
+      - llm-maps-network
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11435:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - llm-maps-network
+
+networks:
+  llm-maps-network:
+    driver: bridge
+
+volumes:
+  ollama_data: 
